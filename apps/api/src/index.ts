@@ -17,9 +17,10 @@ import photoRoutes from './routes/photos.js';
 import authRoutes from './routes/auth.js';
 import reportRoutes from './routes/report.js';
 import { getDashboardStats } from './controllers/dashboard.controller.js';
-import { authenticate } from './middleware/auth.middleware.js';
+import { authenticate, verifyWebhookSecret } from './middleware/auth.middleware.js';
 import path from 'path';
 import { createWhatsAppLead } from './controllers/whatsapp.controller.js';
+import { intakeWebhookLead } from './controllers/webhook.controller.js';
 
 dotenv.config();
 
@@ -55,11 +56,12 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json());
-app.use(express.static(path.join(process.cwd(), 'public')));
+app.use('/uploads', authenticate, express.static(path.join(process.cwd(), 'public', 'uploads')));
 
 // API Routes
 app.use('/api/v1/auth', authRoutes); // Unprotected
-app.post('/api/v1/leads/whatsapp', createWhatsAppLead); // Public WhatsApp intake
+app.post('/api/v1/leads/whatsapp', verifyWebhookSecret, createWhatsAppLead); // Secured WhatsApp intake
+app.post('/api/v1/leads/webhook', verifyWebhookSecret, intakeWebhookLead); // Secured Webhook intake (Meta Ads, Google Sheets, Zapier)
 
 // Protected API Routes
 app.use('/api/v1/leads', authenticate, leadRoutes);

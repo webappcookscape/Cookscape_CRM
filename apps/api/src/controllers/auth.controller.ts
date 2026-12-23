@@ -4,8 +4,8 @@ import { asyncHandler, apiResponse } from '../utils/apiUtils.js';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import bcrypt from 'bcryptjs';
+import { getJwtSecret } from '../middleware/auth.middleware.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'cookscape_crm_secret';
 const JWT_EXPIRES_IN = '7d';
 
 /**
@@ -51,27 +51,24 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     return apiResponse.error(res, 'Your account is inactive. Contact admin.', 403);
   }
 
-  // Temporary fallback for the admin user to allow "admin123" if the DB isn't seeded with a hashed password yet.
-  if ((user.email === 'admin@cookscape.com' || user.username === 'admin') && password === 'admin123') {
-    // Admin override accepted
-  } else {
-    if (!(user as any).password) {
-      return apiResponse.error(res, 'Account not setup for password login. Please use Google Login.', 401);
-    }
-    
-    const isMatch = await bcrypt.compare(password, (user as any).password);
-    if (!isMatch) {
-      return apiResponse.error(res, 'Invalid credentials', 401);
-    }
+  if (!(user as any).password) {
+    return apiResponse.error(res, 'Account not setup for password login. Please use Google Login.', 401);
   }
+
+  const isMatch = await bcrypt.compare(password, (user as any).password);
+  if (!isMatch) {
+    return apiResponse.error(res, 'Invalid credentials', 401);
+  }
+
+  const { password: _removedPassword, ...safeUser } = user as any;
 
   const token = jwt.sign(
     { id: user.id, username: user.username, role: user.role },
-    JWT_SECRET as string,
+    getJwtSecret(),
     { expiresIn: JWT_EXPIRES_IN }
   );
 
-  return apiResponse.success(res, { token, user }, 'Login successful');
+  return apiResponse.success(res, { token, user: safeUser }, 'Login successful');
 });
 
 export const googleLogin = asyncHandler(async (req: Request, res: Response) => {
@@ -120,7 +117,7 @@ export const googleLogin = asyncHandler(async (req: Request, res: Response) => {
 
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
-      JWT_SECRET as string,
+      getJwtSecret(),
       { expiresIn: JWT_EXPIRES_IN }
     );
 
@@ -148,7 +145,7 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
   }
   let decoded: any;
   try {
-    decoded = jwt.verify(token, JWT_SECRET as string);
+    decoded = jwt.verify(token, getJwtSecret());
   } catch {
     return apiResponse.error(res, 'Invalid or expired token', 401);
   }

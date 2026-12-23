@@ -3,6 +3,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { getPhotos, uploadPhoto, deletePhoto } from '../controllers/photos.controller.js';
+import { requireRole } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -32,6 +33,8 @@ const upload = multer({
     }
   }
 });
+
+router.use(requireRole('ADMIN'));
 
 router.get('/', getPhotos as any);
 router.post('/', upload.single('photo') as any, uploadPhoto as any);

@@ -1,16 +1,29 @@
 import prisma from '../lib/prisma.js';
-import type { Request, Response } from 'express';
 import { asyncHandler, apiResponse } from '../utils/apiUtils.js';
 import bcrypt from 'bcryptjs';
 
+const SAFE_USER_SELECT = {
+  id: true,
+  username: true,
+  fullName: true,
+  email: true,
+  phone: true,
+  role: true,
+  status: true,
+  avatar: true,
+  showroomId: true,
+  signaturePhotoId: true,
+  businessHeadId: true,
+  createdAt: true,
+  updatedAt: true,
+  showroom: true,
+  signaturePhoto: true,
+  businessHead: { select: { id: true, fullName: true, role: true } },
+};
 
-export const getUsers = asyncHandler(async (req, res) => {
+export const getUsers = asyncHandler(async (_req, res) => {
   const users = await prisma.user.findMany({
-    include: {
-      showroom: true,
-      signaturePhoto: true,
-      businessHead: true,
-    },
+    select: SAFE_USER_SELECT,
     orderBy: { createdAt: 'desc' },
   });
   apiResponse.success(res, users);
@@ -46,11 +59,11 @@ export const createUser = asyncHandler(async (req, res) => {
   try {
     const user = await prisma.user.create({
       data,
-      include: { showroom: true, signaturePhoto: true, businessHead: true }
+      select: SAFE_USER_SELECT,
     });
     apiResponse.success(res, user, 'User created successfully', 201);
   } catch (error: any) {
-    console.error('❌ Prisma Create User Error:', error);
+    console.error('❌ Prisma Create User Error:', error.code || error.message);
     if (error.code === 'P2002') {
       return apiResponse.error(res, 'Username or Email already exists', 400);
     }
@@ -62,18 +75,14 @@ export const updateUser = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const allowedFields = ['username', 'fullName', 'email', 'phone', 'role', 'showroomId', 'signaturePhotoId', 'businessHeadId', 'status', 'password'];
   
-  console.log('Updating user:', id, 'Body:', req.body);
-  
   const updateData: any = {};
   for (const field of allowedFields) {
     if (req.body[field] !== undefined) {
-      // Convert empty strings to null for relation IDs
       if (['showroomId', 'signaturePhotoId', 'businessHeadId'].includes(field) && req.body[field] === '') {
         updateData[field] = null;
       } else if (field === 'password' && req.body[field]) {
         updateData[field] = await bcrypt.hash(req.body[field], 10);
       } else if (field === 'password' && !req.body[field]) {
-        // Skip empty password updates
         continue;
       } else {
         updateData[field] = req.body[field];
@@ -81,17 +90,15 @@ export const updateUser = asyncHandler(async (req, res) => {
     }
   }
 
-  console.log('Filtered update data:', updateData);
-
   try {
     const updated = await prisma.user.update({
       where: { id: String(id) },
       data: updateData,
-      include: { showroom: true, signaturePhoto: true, businessHead: true }
+      select: SAFE_USER_SELECT,
     });
     apiResponse.success(res, updated, 'User updated successfully');
   } catch (error: any) {
-    console.error('❌ Prisma Update User Error:', error);
+    console.error('❌ Prisma Update User Error:', error.code || error.message);
     if (error.code === 'P2002') {
       return apiResponse.error(res, 'Username or Email already exists', 400);
     }

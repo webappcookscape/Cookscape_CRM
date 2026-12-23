@@ -122,7 +122,7 @@ export const getLeadsMasterReport = asyncHandler(async (req: Request, res: Respo
       project: true,
       brand: true,
       status: true,
-      assignedTo: true,
+      assignedTo: { select: { fullName: true, role: true } },
       tags: true
     },
     orderBy: { createdAt: 'desc' }
