@@ -91,8 +91,14 @@ const Dashboard: React.FC = () => {
     <div className="container-fluid py-4">
       {/* Page Title & Quick Actions */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <div>
+        <div className="flex items-center gap-3">
           <h4 className="page-title text-xl font-bold text-gray-700 m-0">Dashboard</h4>
+          <a
+            href="#dashboard-leads"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/10 text-brand hover:bg-brand hover:text-white transition-colors text-xs font-bold uppercase tracking-wider"
+          >
+            <Users size={13} /> Dashboard Leads
+          </a>
         </div>
         <div className="flex gap-2">
            {user?.role === 'ADMIN' && (
@@ -126,12 +132,12 @@ const Dashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Recent Leads Table */}
-      <div className="card-box !p-0 overflow-hidden mb-6">
+      {/* Dashboard Leads Table */}
+      <div id="dashboard-leads" className="card-box !p-0 overflow-hidden mb-6">
         <div className="px-4 md:px-6 py-4 bg-[#f8f9fa] border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users size={16} className="text-brand" />
-            <h4 className="header-title text-sm md:text-base font-bold text-gray-700 m-0">Recent Leads</h4>
+            <h4 className="header-title text-sm md:text-base font-bold text-gray-700 m-0">Dashboard Leads</h4>
           </div>
           <Link
             to={user?.role === 'ADMIN' || user?.role === 'BUSINESS_HEAD' ? '/leadhub' : '/leads'}
