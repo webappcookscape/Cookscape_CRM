@@ -18,8 +18,9 @@ const validateModel = (type: string) => {
   return (prisma as any)[type];
 };
 
-export const getMasters = asyncHandler(async (_req, res) => {
-  const models = {
+export const getMasters = asyncHandler(async (req, res) => {
+  const isAdmin = req.user?.role === 'ADMIN';
+  const models: Record<string, any> = {
     showrooms: prisma.showroom,
     sources: prisma.source,
     projects: prisma.project,
@@ -34,12 +35,15 @@ export const getMasters = asyncHandler(async (_req, res) => {
     vendorSources: prisma.vendorSource,
     productionHolds: prisma.productionHold,
     workNotifications: prisma.workNotification,
-    bankDetails: prisma.bankDetail,
     scopeOfWorks: prisma.scopeOfWork,
     paymentModes: prisma.paymentMode,
-    smsTemplates: prisma.smsTemplate,
-    emailTemplates: prisma.emailTemplate
   };
+
+  if (isAdmin) {
+    models.bankDetails = prisma.bankDetail;
+    models.smsTemplates = prisma.smsTemplate;
+    models.emailTemplates = prisma.emailTemplate;
+  }
 
   const results: any = {};
   const queries = Object.entries(models).map(async ([key, model]) => {
@@ -68,6 +72,9 @@ export const getMasters = asyncHandler(async (_req, res) => {
 
 export const getMasterByType = asyncHandler(async (req, res) => {
   const { type } = req.params;
+  if (['bankDetail', 'smsTemplate', 'emailTemplate'].includes(String(type)) && req.user?.role !== 'ADMIN') {
+    return apiResponse.error(res, 'Forbidden. Admin access required.', 403);
+  }
   const model = validateModel(String(type));
   const results = await model.findMany({ orderBy: { name: 'asc' } });
   apiResponse.success(res, results);

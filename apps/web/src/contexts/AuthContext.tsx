@@ -60,16 +60,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const toggleRole = () => {
-    setUser(prev => prev ? {
-      ...prev,
-      role: prev.role === 'ADMIN' ? 'CRE' : 'ADMIN'
-    } : null);
+    // Disabled in production for security
   };
-
-  // Expose helpers for development
-  if (typeof window !== 'undefined') {
-    (window as any).authHelpers = { toggleRole };
-  }
 
   return (
     <AuthContext.Provider value={{ user, isLoading, login, logout, toggleRole }}>
